@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cofre">
+<meta name="theme-color" content="#0f0f0f">
+<title>Cofre de Senhas</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root {
+  --bg: #0f0f0f;
+  --surface: #1a1a1a;
+  --surface2: #232323;
+  --surface3: #2e2e2e;
+  --border: #333;
+  --border2: #444;
+  --text: #f0f0f0;
+  --text2: #999;
+  --text3: #555;
+  --accent: #c8a96e;
+  --danger: #e05555;
+  --success: #4caf7d;
+  --info: #5b9bd5;
+  --warning: #f0b429;
+  --radius: 12px;
+  --font: 'Courier New', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--font);display:flex;flex-direction:column;height:100dvh}
+
+/* ── LOCK ── */
+#lockScreen{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1.5rem;padding:1.5rem;overflow-y:auto}
+.lock-icon{font-size:3rem;text-align:center}
+.lock-title{font-size:1.4rem;letter-spacing:.3em;color:var(--accent);text-transform:uppercase;text-align:center}
+.lock-sub{font-size:.7rem;color:var(--text3);letter-spacing:.15em;text-transform:uppercase;text-align:center}
+.lock-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;width:100%;max-width:360px;display:flex;flex-direction:column;gap:1rem}
+.lbl{font-size:.68rem;color:var(--text3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:.2rem}
+input[type=password],input[type=text],input[type=url],select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:.95rem;padding:.7rem .9rem;outline:none;transition:border .2s;-webkit-appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:70px}
+select option{background:var(--surface2)}
+.btn{padding:.75rem 1.1rem;border:1px solid var(--accent);border-radius:8px;background:transparent;color:var(--accent);font-family:var(--font);font-size:.82rem;letter-spacing:.1em;cursor:pointer;transition:background .15s,color .15s;text-transform:uppercase;white-space:nowrap}
+.btn:active{background:var(--accent);color:#000}
+.btn-sm{padding:.45rem .8rem;font-size:.75rem}
+.btn-danger{border-color:var(--danger);color:var(--danger)}
+.btn-danger:active{background:var(--danger);color:#fff}
+.btn-success{border-color:var(--success);color:var(--success)}
+.btn-success:active{background:var(--success);color:#fff}
+.btn-ghost{border-color:var(--border2);color:var(--text2)}
+.btn-ghost:active{background:var(--surface3);color:var(--text)}
+.btn-warn{border-color:var(--warning);color:var(--warning)}
+.btn-full{width:100%}
+.err{color:var(--danger);font-size:.78rem;text-align:center;display:none}
+
+/* ── APP ── */
+#app{display:none;flex-direction:column;flex:1;height:100dvh;overflow:hidden}
+
+/* HEADER */
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:.7rem 1rem;display:flex;align-items:center;gap:.6rem;flex-shrink:0}
+.h-title{font-size:.85rem;letter-spacing:.2em;color:var(--accent);flex:1;text-transform:uppercase}
+.h-actions{display:flex;gap:.4rem}
+
+/* TOOLBAR */
+.toolbar{padding:.6rem 1rem;display:flex;gap:.5rem;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.search-wrap{position:relative;flex:1}
+.search-wrap input{padding-left:2rem;font-size:.85rem}
+.s-icon{position:absolute;left:.65rem;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none}
+select.cf{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-family:var(--font);font-size:.8rem;padding:.5rem .6rem;max-width:130px;-webkit-appearance:none}
+
+/* LIST */
+.main{flex:1;overflow-y:auto;padding:.75rem;display:flex;flex-direction:column;gap:.6rem;-webkit-overflow-scrolling:touch}
+.empty{text-align:center;color:var(--text3);font-size:.85rem;padding:3rem 1rem;line-height:2}
+
+/* CARD */
+.pwd-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:.9rem 1rem;display:flex;align-items:center;gap:.85rem;cursor:pointer;transition:border-color .15s;-webkit-user-select:none;user-select:none}
+.pwd-card:active{border-color:var(--accent);background:var(--surface2)}
+.pwd-av{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;background:var(--surface3)}
+.pwd-info{flex:1;min-width:0}
+.pwd-name{font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pwd-user{font-size:.75rem;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.pwd-cat{font-size:.65rem;padding:2px 8px;border-radius:20px;flex-shrink:0}
+.icon-btn{width:36px;height:36px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.95rem;flex-shrink:0}
+.icon-btn:active{border-color:var(--accent);color:var(--accent);background:var(--surface2)}
+
+/* BOTTOM NAV */
+.bottom-nav{background:var(--surface);border-top:1px solid var(--border);display:flex;flex-shrink:0}
+.nav-btn{flex:1;padding:.75rem .5rem .6rem;border:none;background:transparent;color:var(--text3);font-family:var(--font);font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .15s}
+.nav-btn .ni{font-size:1.2rem}
+.nav-btn.active{color:var(--accent)}
+.nav-btn:active{color:var(--accent)}
+
+/* PANELS (slide up) */
+.panel{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-end;z-index:100;padding:0}
+.panel.open{display:flex}
+.panel-inner{background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;width:100%;max-height:92dvh;overflow-y:auto;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
+.p-header{padding:1rem 1.25rem .75rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.p-title{font-size:.9rem;letter-spacing:.15em;color:var(--accent);text-transform:uppercase}
+.p-body{padding:1.1rem 1.25rem;display:flex;flex-direction:column;gap:.9rem;overflow-y:auto}
+.p-footer{padding:.85rem 1.25rem;border-top:1px solid var(--border);display:flex;gap:.6rem;justify-content:flex-end;flex-shrink:0}
+.field{display:flex;flex-direction:column;gap:.3rem}
+.row{display:flex;gap:.5rem}
+.row input{flex:1}
+.str-bar{height:3px;border-radius:2px;background:var(--surface3);margin-top:4px}
+.str-fill{height:100%;border-radius:2px;width:0;transition:width .3s,background .3s}
+.str-txt{font-size:.68rem;color:var(--text3);margin-top:3px}
+
+/* DETAIL */
+.d-field{padding:.7rem 0;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
+.d-field:last-child{border-bottom:none}
+.d-lbl{font-size:.65rem;color:var(--text3);letter-spacing:.12em;text-transform:uppercase}
+.d-val{font-size:.9rem;word-break:break-all;display:flex;align-items:center;gap:.5rem}
+.d-val span{flex:1}
+.copy-btn{font-size:.68rem;padding:3px 9px;border:1px solid var(--border2);border-radius:4px;background:transparent;color:var(--text2);cursor:pointer;font-family:var(--font);white-space:nowrap;flex-shrink:0}
+.copy-btn:active{border-color:var(--accent);color:var(--accent)}
+
+/* GENERATOR */
+.gen-opts{display:flex;flex-direction:column;gap:.5rem}
+.tog{display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--text2);padding:3px 0}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;cursor:pointer;flex-shrink:0}
+input[type=range]{accent-color:var(--accent);cursor:pointer;width:100%}
+
+/* BACKUP PANEL */
+.bk-section{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:1rem;display:flex;flex-direction:column;gap:.75rem}
+.bk-title{font-size:.75rem;color:var(--accent);letter-spacing:.1em;text-transform:uppercase}
+.bk-desc{font-size:.78rem;color:var(--text2);line-height:1.6}
+.bk-warn{font-size:.72rem;color:var(--warning);line-height:1.5}
+.bk-last{font-size:.7rem;color:var(--text3);margin-top:.25rem}
+
+/* SETTINGS */
+.set-item{display:flex;align-items:center;justify-content:space-between;padding:.85rem 0;border-bottom:1px solid var(--border)}
+.set-item:last-child{border-bottom:none}
+.set-label{font-size:.85rem}
+.set-sub{font-size:.72rem;color:var(--text3);margin-top:2px}
+
+/* TOAST */
+.toast{position:fixed;bottom:5rem;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surface3);border:1px solid var(--border2);border-radius:8px;padding:.55rem 1.1rem;font-size:.8rem;transition:transform .25s;z-index:999;white-space:nowrap;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* BACKUP BADGE */
+.bk-badge{position:absolute;top:-4px;right:-4px;width:8px;height:8px;background:var(--warning);border-radius:50%;display:none}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- LOCK -->
+<div id="lockScreen">
+  <div class="lock-icon">🔐</div>
+  <div class="lock-title">Cofre</div>
+  <div class="lock-sub">Gerenciador de Senhas Offline</div>
+
+  <div class="lock-card" id="setupCard" style="display:none">
+    <div class="field">
+      <div class="lbl">Crie sua senha mestra</div>
+      <input type="password" id="setupPass" placeholder="Mínimo 8 caracteres" />
+    </div>
+    <div class="field">
+      <div class="lbl">Confirme a senha</div>
+      <input type="password" id="setupPass2" placeholder="Repita a senha" onkeydown="if(event.key==='Enter')setupVault()" />
+    </div>
+    <div class="err" id="setupErr"></div>
+    <button class="btn btn-full" onclick="setupVault()">CRIAR COFRE</button>
+    <div style="font-size:.7rem;color:var(--text3);text-align:center;line-height:1.7">
+      Criptografia AES-256 · 100% offline<br>Suas senhas nunca saem do dispositivo
+    </div>
+  </div>
+
+  <div class="lock-card" id="unlockCard" style="display:none">
+    <div class="field">
+      <div class="lbl">Senha Mestra</div>
+      <input type="password" id="unlockPass" placeholder="Digite sua senha mestra" onkeydown="if(event.key==='Enter')unlock()" />
+    </div>
+    <div class="err" id="unlockErr"></div>
+    <button class="btn btn-full" onclick="unlock()">ABRIR COFRE</button>
+    <button class="btn btn-ghost btn-full btn-sm" onclick="showImportOnLock()">📂 Restaurar backup</button>
+    <button class="btn btn-ghost btn-full btn-sm" style="margin-top:-.25rem" onclick="resetVault()">Apagar tudo e recomeçar</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <span class="h-title">🔐 Cofre</span>
+    <div class="h-actions">
+      <button class="btn btn-sm" onclick="openAdd()">+ Nova</button>
+      <button class="btn btn-sm btn-danger" onclick="doLock()">Sair</button>
+    </div>
+  </header>
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="s-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Buscar..." oninput="renderList()" />
+    </div>
+    <select class="cf" id="catFilter" onchange="renderList()">
+      <option value="">Todas</option>
+      <option value="email">📧 E-mail</option>
+      <option value="game">🎮 Jogos</option>
+      <option value="social">💬 Social</option>
+      <option value="finance">💰 Financeiro</option>
+      <option value="work">💼 Trabalho</option>
+      <option value="crypto">₿ Cripto</option>
+      <option value="other">📁 Outros</option>
+    </select>
+  </div>
+  <div class="main" id="pwdList"></div>
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="navSenhas" onclick="showTab('senhas')">
+      <span class="ni">🔑</span>Senhas
+    </button>
+    <button class="nav-btn" id="navGerar" onclick="openGenerator()">
+      <span class="ni">⚡</span>Gerar
+    </button>
+    <button class="nav-btn" id="navBackup" onclick="showTab('backup')" style="position:relative">
+      <span class="ni">💾</span>Backup
+      <span class="bk-badge" id="bkBadge"></span>
+    </button>
+    <button class="nav-btn" id="navConfig" onclick="showTab('config')">
+      <span class="ni">⚙️</span>Config
+    </button>
+  </div>
+</div>
+
+<!-- PANEL: ADD/EDIT -->
+<div class="panel" id="addPanel">
+  <div class="panel-inner">
+    <div class="p-header">
+      <span class="p-title" id="addTitle">Nova Senha</span>
+      <button class="icon-btn" onclick="closePanel('addPanel')">✕</button>
+    </div>
+    <div class="p-body">
+      <div class="field">
+        <div class="lbl">Nome / Serviço *</div>
+        <input type="text" id="fName" placeholder="Ex: Gmail, Steam, Nubank..." />
+      </div>
+      <div class="field">
+        <div class="lbl">Categoria</div>
+        <select id="fCat">
+          <option value="email">📧 E-mail</option>
+          <option value="game">🎮 Jogos</option>
+          <option value="social">💬 Social</option>
+          <option value="finance">💰 Financeiro</option>
+          <option value="work">💼 Trabalho</option>
+          <option value="crypto">₿ Cripto</option>
+          <option value="other">📁 Outros</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="lbl">Usuário / E-mail</div>
+        <input type="text" id="fUser" placeholder="usuario@email.com" />
+      </div>
+      <div class="field">
+        <div class="lbl">Senha *</div>
+        <div class="row">
+          <input type="password" id="fPass" placeholder="Senha" oninput="checkStrength(this.value,'sBar','sTxt')" />
+          <button class="icon-btn" onclick="toggleVis('fPass',this)">👁</button>
+          <button class="icon-btn" onclick="fillRandom()">⚡</button>
+        </div>
+        <div class="str-bar"><div class="str-fill" id="sBar"></div></div>
+        <div class="str-txt" id="sTxt"></div>
+      </div>
+      <div class="field" id="fPassConfirmField">
+        <div class="lbl">Confirmar Senha *</div>
+        <div class="row">
+          <input type="password" id="fPassConfirm" placeholder="Repita a senha" />
+          <button class="icon-btn" onclick="toggleVis('fPassConfirm',this)">👁</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">URL</div>
+        <input type="url" id="fUrl" placeholder="https://..." />
+      </div>
+      <div class="field">
+        <div class="lbl">Notas / PIN / Chave</div>
+        <textarea id="fNotes" placeholder="Informações extras, PIN, seed phrase..."></textarea>
+      </div>
+    </div>
+    <div class="p-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closePanel('addPanel')">Cancelar</button>
+      <button class="btn btn-success btn-sm" onclick="saveEntry()">SALVAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL: DETAIL -->
+<div class="panel" id="detailPanel">
+  <div class="panel-inner">
+    <div class="p-header">
+      <span class="p-title" id="detailTitle">Detalhes</span>
+      <button class="icon-btn" onclick="closePanel('detailPanel')">✕</button>
+    </div>
+    <div class="p-body" id="detailBody"></div>
+    <div class="p-footer">
+      <button class="btn btn-ghost btn-sm" onclick="editFromDetail()">✏ Editar</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteFromDetail()">🗑 Apagar</button>
+      <button class="btn btn-ghost btn-sm" onclick="closePanel('detailPanel')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL: GENERATOR -->
+<div class="panel" id="genPanel">
+  <div class="panel-inner">
+    <div class="p-header">
+      <span class="p-title">Gerador de Senhas</span>
+      <button class="icon-btn" onclick="closePanel('genPanel')">✕</button>
+    </div>
+    <div class="p-body">
+      <div class="field">
+        <div class="lbl">Tamanho: <span id="gLenLbl">16</span> caracteres</div>
+        <input type="range" min="8" max="64" value="16" id="gLen" oninput="updLen();genPass()" />
+      </div>
+      <div class="gen-opts">
+        <label class="tog"><input type="checkbox" id="gUpper" checked onchange="genPass()"> Maiúsculas (A-Z)</label>
+        <label class="tog"><input type="checkbox" id="gLower" checked onchange="genPass()"> Minúsculas (a-z)</label>
+        <label class="tog"><input type="checkbox" id="gNums" checked onchange="genPass()"> Números (0-9)</label>
+        <label class="tog"><input type="checkbox" id="gSymbols" onchange="genPass()"> Símbolos (!@#$...)</label>
+      </div>
+      <div class="field">
+        <div class="lbl">Senha gerada</div>
+        <div class="row">
+          <input type="text" id="gResult" readonly style="letter-spacing:.05em;font-size:.82rem" />
+          <button class="icon-btn" onclick="copyText(document.getElementById('gResult').value)">📋</button>
+          <button class="icon-btn" onclick="genPass()">🔄</button>
+        </div>
+        <div class="str-bar"><div class="str-fill" id="gBar"></div></div>
+        <div class="str-txt" id="gTxt"></div>
+      </div>
+    </div>
+    <div class="p-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closePanel('genPanel')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL: BACKUP -->
+<div class="panel" id="backupPanel">
+  <div class="panel-inner">
+    <div class="p-header">
+      <span class="p-title">Backup & Restaurar</span>
+      <button class="icon-btn" onclick="closePanel('backupPanel')">✕</button>
+    </div>
+    <div class="p-body">
+      <div class="bk-section">
+        <div class="bk-title">💾 Exportar Cofre</div>
+        <div class="bk-desc">Salva um arquivo <b>.cofre</b> criptografado na sua pasta de Downloads. Use para backup em caso de limpeza de cache, troca de celular ou para copiar para outro dispositivo.</div>
+        <div class="bk-last" id="lastBackupLbl">Último backup: nunca</div>
+        <button class="btn btn-success btn-sm" onclick="exportVault()">⬇ EXPORTAR AGORA</button>
+      </div>
+      <div class="bk-section">
+        <div class="bk-title">📂 Importar / Restaurar</div>
+        <div class="bk-desc">Selecione um arquivo <b>.cofre</b> exportado anteriormente. Os dados serão descriptografados com a sua senha mestra atual.</div>
+        <div class="bk-warn">⚠ Isso vai <b>substituir</b> as senhas atuais pelo conteúdo do backup.</div>
+        <button class="btn btn-warn btn-sm" onclick="document.getElementById('importFile').click()">⬆ SELECIONAR ARQUIVO</button>
+        <input type="file" id="importFile" accept=".cofre,.json" style="display:none" onchange="importVault(this)" />
+      </div>
+      <div class="bk-section">
+        <div class="bk-title">ℹ Dica de segurança</div>
+        <div class="bk-desc">Guarde o arquivo <b>.cofre</b> em um local seguro: pasta do Google Drive, pendrive, ou e-mail para si mesmo. O arquivo só pode ser aberto com sua senha mestra.</div>
+      </div>
+    </div>
+    <div class="p-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closePanel('backupPanel')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL: CONFIG -->
+<div class="panel" id="configPanel">
+  <div class="panel-inner">
+    <div class="p-header">
+      <span class="p-title">Configurações</span>
+      <button class="icon-btn" onclick="closePanel('configPanel')">✕</button>
+    </div>
+    <div class="p-body">
+      <div class="set-item">
+        <div>
+          <div class="set-label">Total de senhas</div>
+          <div class="set-sub" id="cfgTotal">0 entradas</div>
+        </div>
+      </div>
+      <div class="set-item">
+        <div>
+          <div class="set-label">Último backup</div>
+          <div class="set-sub" id="cfgBackup">Nunca realizado</div>
+        </div>
+        <button class="btn btn-sm btn-success" onclick="exportVault()">Fazer agora</button>
+      </div>
+      <div class="set-item">
+        <div>
+          <div class="set-label">Aviso de backup</div>
+          <div class="set-sub">Lembrar após 7 dias sem backup</div>
+        </div>
+      </div>
+      <div class="set-item">
+        <div>
+          <div class="set-label" style="color:var(--danger)">Apagar tudo</div>
+          <div class="set-sub">Remove cofre e senha mestra</div>
+        </div>
+        <button class="btn btn-sm btn-danger" onclick="resetVault()">Apagar</button>
+      </div>
+      <div style="font-size:.68rem;color:var(--text3);text-align:center;margin-top:.5rem;line-height:1.8">
+        Cofre de Senhas v2.0 · PWA · Offline<br>
+        AES-256-GCM · PBKDF2 · 310.000 iterações<br>
+        Dados ficam 100% no seu dispositivo
+      </div>
+    </div>
+    <div class="p-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closePanel('configPanel')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CRYPTO ──────────────────────────────────────────────────────────────────
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
+
+async function deriveKey(password, salt) {
+  const keyMaterial = await crypto.subtle.importKey('raw', textEncoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+async function encrypt(data, password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv   = crypto.getRandomValues(new Uint8Array(12));
+  const key  = await deriveKey(password, salt);
+  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, textEncoder.encode(JSON.stringify(data)));
+  const buffer = new Uint8Array(salt.length + iv.length + encrypted.byteLength);
+  buffer.set(salt, 0); buffer.set(iv, 16); buffer.set(new Uint8Array(encrypted), 28);
+  return btoa(String.fromCharCode(...buffer));
+}
+
+async function decrypt(b64, password) {
+  const buffer = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const key    = await deriveKey(password, buffer.slice(0, 16));
+  const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buffer.slice(16, 28) }, key, buffer.slice(28));
+  return JSON.parse(textDecoder.decode(decrypted));
+}
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+let masterPassword = null, vault = [], editId = null, detailId = null;
+const STORAGE_KEY = 'cofre_v2';
+const HASH_KEY    = 'cofre_hash_v2';
+const BACKUP_KEY  = 'cofre_last_backup';
+
+const cats={
+  email:{e:'📧',l:'E-mail',c:'#5b9bd5'},
+  game:{e:'🎮',l:'Jogos',c:'#c8a96e'},
+  social:{e:'💬',l:'Social',c:'#c879d4'},
+  finance:{e:'💰',l:'Financeiro',c:'#4caf7d'},
+  work:{e:'💼',l:'Trabalho',c:'#e0a060'},
+  crypto:{e:'₿',l:'Cripto',c:'#f0b429'},
+  other:{e:'📁',l:'Outros',c:'#888'}
+};
+const gc=cat=>cats[cat]||cats.other;
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+window.onload=()=>{
+  if(localStorage.getItem(HASH_KEY)){
+    show('unlockCard');
+    setTimeout(()=>document.getElementById('unlockPass').focus(),300);
+  } else {
+    show('setupCard');
+    setTimeout(()=>document.getElementById('setupPass').focus(),300);
+  }
+};
+function show(id){document.getElementById(id).style.display='flex';document.getElementById(id).style.flexDirection='column';document.getElementById(id).style.gap='1rem';}
+
+// ── SETUP ────────────────────────────────────────────────────────────────────
+async function setupVault(){
+  const p1=document.getElementById('setupPass').value;
+  const p2=document.getElementById('setupPass2').value;
+  const err=document.getElementById('setupErr');
+  err.style.display='none';
+  if(p1.length<8){err.textContent='Mínimo 8 caracteres.';err.style.display='block';return;}
+  if(p1!==p2){err.textContent='As senhas não coincidem.';err.style.display='block';return;}
+  const hash = await crypto.subtle.digest('SHA-256', textEncoder.encode(p1 + 'cofre_salt_v2'));
+  localStorage.setItem(HASH_KEY, btoa(String.fromCharCode(...new Uint8Array(hash))));
+  masterPassword = p1; vault = [];
+  await saveVault();
+  showApp();
+}
+
+// ── UNLOCK ────────────────────────────────────────────────────────────────────
+let failedAttempts = 0;
+const MAX_ATTEMPTS = 10;
+
+async function unlock(){
+  const password = document.getElementById('unlockPass').value;
+  const err = document.getElementById('unlockErr');
+  err.style.display = 'none';
+
+  if (failedAttempts >= MAX_ATTEMPTS) {
+    err.textContent = `Muitas tentativas incorretas. Reinicie o app ou restaure o backup.`;
+    err.style.display = 'block';
+    return;
+  }
+
+  try {
+    const hash = await crypto.subtle.digest('SHA-256', textEncoder.encode(password + 'cofre_salt_v2'));
+    const computed = btoa(String.fromCharCode(...new Uint8Array(hash)));
+    if (computed !== localStorage.getItem(HASH_KEY)) throw new Error('wrong');
+    failedAttempts = 0;
+    masterPassword = password;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    vault = raw ? await decrypt(raw, masterPassword) : [];
+    showApp();
+  } catch {
+    failedAttempts++;
+    const remaining = MAX_ATTEMPTS - failedAttempts;
+    err.textContent = remaining > 0
+      ? `Senha incorreta. ${remaining} tentativa${remaining !== 1 ? 's' : ''} restante${remaining !== 1 ? 's' : ''}.`
+      : 'Limite de tentativas atingido. Reinicie o app.';
+    err.style.display = 'block';
+    document.getElementById('unlockPass').value = '';
+    document.getElementById('unlockPass').focus();
+  }
+}
+
+function doLock(){
+  masterPassword = null; vault = [];
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('lockScreen').style.display = 'flex';
+  if (document.getElementById('unlockPass')) document.getElementById('unlockPass').value = '';
+  stopAutoLockTimer();
+}
+function resetVault(){if(!confirm('Apagar TODOS os dados do cofre?'))return;localStorage.clear();location.reload();}
+
+// ── APP ───────────────────────────────────────────────────────────────────────
+function showApp(){
+  document.getElementById('lockScreen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  renderList();
+  checkBackupWarning();
+  startAutoLockTimer();
+}
+
+async function saveVault(){
+  localStorage.setItem(STORAGE_KEY, await encrypt(vault, masterPassword));
+}
+
+// ── AUTO-LOCK POR INATIVIDADE ─────────────────────────────────────────────────
+const AUTO_LOCK_MS = 5 * 60 * 1000; // 5 minutos
+let autoLockTimer = null;
+
+function startAutoLockTimer() {
+  stopAutoLockTimer();
+  autoLockTimer = setTimeout(() => {
+    doLock();
+    // Mostra mensagem na tela de lock após bloquear
+    const err = document.getElementById('unlockErr');
+    if (err) {
+      err.textContent = '🔒 Cofre bloqueado automaticamente por inatividade.';
+      err.style.display = 'block';
+    }
+  }, AUTO_LOCK_MS);
+}
+
+function stopAutoLockTimer() {
+  if (autoLockTimer) { clearTimeout(autoLockTimer); autoLockTimer = null; }
+}
+
+function resetAutoLockTimer() {
+  if (masterPassword) startAutoLockTimer();
+}
+
+// Reinicia timer em qualquer interação do usuário
+['touchstart', 'click', 'keydown', 'scroll'].forEach(evt =>
+  document.addEventListener(evt, resetAutoLockTimer, { passive: true })
+);
+
+// ── TABS ─────────────────────────────────────────────────────────────────────
+function showTab(tab){
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  if(tab==='senhas'){document.getElementById('navSenhas').classList.add('active');}
+  else if(tab==='backup'){
+    document.getElementById('navBackup').classList.add('active');
+    updateBackupPanel();
+    openPanel('backupPanel');
+  }
+  else if(tab==='config'){
+    document.getElementById('navConfig').classList.add('active');
+    updateConfigPanel();
+    openPanel('configPanel');
+  }
+}
+
+function updateBackupPanel(){
+  const lastBackup = localStorage.getItem(BACKUP_KEY);
+  const label = lastBackup
+    ? 'Último backup: ' + new Date(parseInt(lastBackup)).toLocaleString('pt-BR')
+    : 'Último backup: nunca realizado';
+  document.getElementById('lastBackupLbl').textContent = label;
+}
+
+function updateConfigPanel(){
+  document.getElementById('cfgTotal').textContent = vault.length + ' entrada' + (vault.length !== 1 ? 's' : '');
+  const lastBackup = localStorage.getItem(BACKUP_KEY);
+  document.getElementById('cfgBackup').textContent = lastBackup
+    ? new Date(parseInt(lastBackup)).toLocaleString('pt-BR')
+    : 'Nunca realizado';
+}
+
+// ── BACKUP WARNING ────────────────────────────────────────────────────────────
+function checkBackupWarning(){
+  const lastBackup = localStorage.getItem(BACKUP_KEY);
+  const badge = document.getElementById('bkBadge');
+  const sevenDays = 7 * 24 * 60 * 60 * 1000;
+  if (!lastBackup || Date.now() - parseInt(lastBackup) > sevenDays) {
+    badge.style.display = 'block';
+    if (vault.length > 0 && !lastBackup)
+      setTimeout(() => toast('💾 Faça seu primeiro backup para não perder suas senhas!', false, 4000), 2000);
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+// ── EXPORT ────────────────────────────────────────────────────────────────────
+async function exportVault(){
+  if(vault.length===0){toast('Nenhuma senha para exportar.');return;}
+  try{
+    const encrypted = await encrypt(vault, masterPassword);
+    const payload = JSON.stringify({ v: 2, data: encrypted, ts: Date.now() });
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    const d    = new Date();
+    a.href     = url;
+    a.download = `cofre-backup-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.cofre`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    localStorage.setItem(BACKUP_KEY, Date.now().toString());
+    checkBackupWarning(); updateBackupPanel(); updateConfigPanel();
+    toast('✅ Backup exportado para Downloads!');
+  } catch(e) { toast('Erro ao exportar: ' + e.message, true); }
+}
+
+// ── IMPORT ────────────────────────────────────────────────────────────────────
+async function importVault(input){
+  const file = input.files[0];
+  if (!file) return;
+  if (!confirm('Isso vai substituir as senhas atuais pelo backup. Continuar?')) { input.value = ''; return; }
+  try {
+    const text = await file.text();
+    const payload = JSON.parse(text);
+    const data = payload.v === 2
+      ? await decrypt(payload.data, masterPassword)
+      : await decrypt(text, masterPassword);
+    vault = data;
+    await saveVault();
+    localStorage.setItem(BACKUP_KEY, Date.now().toString());
+    checkBackupWarning();
+    renderList();
+    toast('✅ Backup restaurado! ' + vault.length + ' senhas carregadas.');
+    closePanel('backupPanel');
+  } catch {
+    toast('Erro: senha mestra incorreta ou arquivo inválido.', true);
+  }
+  input.value = '';
+}
+
+// ── IMPORT NA TELA DE LOCK ────────────────────────────────────────────────────
+function showImportOnLock(){
+  const password = document.getElementById('unlockPass').value;
+  if (!password) { alert('Digite sua senha mestra primeiro, depois clique em "Restaurar backup".'); return; }
+  const fi = document.createElement('input');
+  fi.type = 'file'; fi.accept = '.cofre,.json';
+  fi.onchange = async () => {
+    const file = fi.files[0]; if (!file) return;
+    try {
+      const hash = await crypto.subtle.digest('SHA-256', textEncoder.encode(password + 'cofre_salt_v2'));
+      if (btoa(String.fromCharCode(...new Uint8Array(hash))) !== localStorage.getItem(HASH_KEY))
+        throw new Error('Senha incorreta');
+      const text    = await file.text();
+      const payload = JSON.parse(text);
+      const data    = payload.v === 2 ? await decrypt(payload.data, password) : await decrypt(text, password);
+      masterPassword = password; vault = data;
+      await saveVault();
+      localStorage.setItem(BACKUP_KEY, Date.now().toString());
+      showApp();
+      toast('✅ Backup restaurado!');
+    } catch(e) { alert('Erro: ' + e.message); }
+  };
+  fi.click();
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function renderList(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const cat=document.getElementById('catFilter').value;
+  const list=document.getElementById('pwdList');
+  const filtered=vault.filter(e=>(!cat||e.cat===cat)&&(!q||e.name.toLowerCase().includes(q)||(e.user||'').toLowerCase().includes(q)));
+  if(!filtered.length){
+    list.innerHTML=`<div class="empty">Nenhuma senha aqui.<br><br><button class="btn" onclick="openAdd()">+ Adicionar primeira senha</button></div>`;
+    return;
+  }
+  list.innerHTML=filtered.map(e=>{
+    const c=gc(e.cat);
+    return `<div class="pwd-card" onclick="openDetail('${e.id}')">
+      <div class="pwd-av">${c.e}</div>
+      <div class="pwd-info">
+        <div class="pwd-name">${esc(e.name)}</div>
+        <div class="pwd-user">${esc(e.user||'—')}</div>
+      </div>
+      <span class="pwd-cat" style="background:${c.c}22;color:${c.c};border:1px solid ${c.c}44">${c.l}</span>
+      <button class="icon-btn" onclick="event.stopPropagation();cpPass('${e.id}')" title="Copiar senha">📋</button>
+    </div>`;
+  }).join('');
+}
+
+// ── ADD/EDIT ──────────────────────────────────────────────────────────────────
+function openAdd(){
+  editId = null;
+  document.getElementById('addTitle').textContent = 'Nova Senha';
+  ['fName','fUser','fPass','fPassConfirm','fUrl','fNotes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fCat').value = 'email';
+  document.getElementById('sBar').style.width = '0';
+  document.getElementById('sTxt').textContent = '';
+  // Mostra campo confirmar senha apenas ao criar (não ao editar)
+  document.getElementById('fPassConfirmField').style.display = 'flex';
+  openPanel('addPanel');
+  setTimeout(() => document.getElementById('fName').focus(), 300);
+}
+
+function openEdit(id){
+  const e = vault.find(x => x.id === id); if (!e) return;
+  editId = id;
+  document.getElementById('addTitle').textContent = 'Editar Senha';
+  document.getElementById('fName').value  = e.name  || '';
+  document.getElementById('fCat').value   = e.cat   || 'other';
+  document.getElementById('fUser').value  = e.user  || '';
+  document.getElementById('fPass').value  = e.pass  || '';
+  document.getElementById('fPassConfirm').value = e.pass || '';
+  document.getElementById('fUrl').value   = e.url   || '';
+  document.getElementById('fNotes').value = e.notes || '';
+  checkStrength(e.pass || '', 'sBar', 'sTxt');
+  // Oculta campo confirmar senha ao editar (já está preenchido)
+  document.getElementById('fPassConfirmField').style.display = 'none';
+  openPanel('addPanel');
+}
+
+async function saveEntry(){
+  const name = document.getElementById('fName').value.trim();
+  const pass = document.getElementById('fPass').value;
+  const confirmVisible = document.getElementById('fPassConfirmField').style.display !== 'none';
+  const passConfirm = document.getElementById('fPassConfirm').value;
+
+  if (!name) { toast('Nome é obrigatório.', true); return; }
+  if (!pass) { toast('Senha é obrigatória.', true); return; }
+  if (confirmVisible && pass !== passConfirm) {
+    toast('As senhas não coincidem.', true);
+    document.getElementById('fPassConfirm').focus();
+    return;
+  }
+
+  const entry = {
+    id: editId || (Date.now().toString(36) + Math.random().toString(36).slice(2)),
+    name,
+    cat:   document.getElementById('fCat').value,
+    user:  document.getElementById('fUser').value.trim(),
+    pass,
+    url:   document.getElementById('fUrl').value.trim(),
+    notes: document.getElementById('fNotes').value.trim(),
+    updated: new Date().toISOString()
+  };
+
+  if (editId) {
+    const idx = vault.findIndex(x => x.id === editId);
+    if (idx >= 0) vault[idx] = entry;
+  } else {
+    vault.unshift(entry);
+  }
+
+  await saveVault();
+  closePanel('addPanel');
+  renderList();
+  checkBackupWarning();
+  toast(editId ? 'Senha atualizada!' : 'Senha salva!');
+}
+
+// ── DETAIL ────────────────────────────────────────────────────────────────────
+function openDetail(id){
+  const e=vault.find(x=>x.id===id);if(!e)return;
+  detailId=id;
+  const c=gc(e.cat);
+  document.getElementById('detailTitle').textContent=e.name;
+  let h='';
+  h+=`<div class="d-field"><div class="d-lbl">Categoria</div><div class="d-val"><span class="pwd-cat" style="background:${c.c}22;color:${c.c};border:1px solid ${c.c}44;padding:3px 10px;border-radius:20px">${c.e} ${c.l}</span></div></div>`;
+  if(e.user)h+=df('Usuário / E-mail',e.user,true);
+  h+=dfPass('Senha',e.pass);
+  if(e.url)h+=`<div class="d-field"><div class="d-lbl">URL</div><div class="d-val"><a href="${esc(e.url)}" target="_blank" style="color:var(--info);word-break:break-all">${esc(e.url)}</a></div></div>`;
+  if(e.notes)h+=df('Notas',e.notes,false);
+  h+=`<div class="d-field"><div class="d-lbl">Atualizado</div><div class="d-val"><span>${new Date(e.updated).toLocaleString('pt-BR')}</span></div></div>`;
+  document.getElementById('detailBody').innerHTML=h;
+  openPanel('detailPanel');
+}
+
+function df(lbl,val,canCopy){
+  return `<div class="d-field"><div class="d-lbl">${lbl}</div><div class="d-val"><span>${esc(val)}</span>${canCopy?`<button class="copy-btn" onclick="copyText('${esc(val)}')">📋 Copiar</button>`:''}</div></div>`;
+}
+function dfPass(lbl,val){
+  const sid='dp_'+Math.random().toString(36).slice(2);
+  return `<div class="d-field"><div class="d-lbl">${lbl}</div><div class="d-val"><span id="${sid}" style="font-family:monospace;letter-spacing:.05em">••••••••</span><button class="copy-btn" onclick="toggleDPass('${sid}','${esc(val)}',this)">👁 Ver</button><button class="copy-btn" onclick="copyText('${esc(val)}')">📋 Copiar</button></div></div>`;
+}
+function toggleDPass(sid,val,btn){
+  const el=document.getElementById(sid);
+  if(btn.textContent.includes('Ver')){el.textContent=val;btn.textContent='🙈 Ocultar';}
+  else{el.textContent='••••••••';btn.textContent='👁 Ver';}
+}
+function editFromDetail(){const id=detailId;closePanel('detailPanel');openEdit(id);}
+async function deleteFromDetail(){
+  const e=vault.find(x=>x.id===detailId);
+  if(!e||!confirm(`Apagar "${e.name}"?`))return;
+  vault=vault.filter(x=>x.id!==detailId);
+  await saveVault();renderList();closePanel('detailPanel');toast('Entrada apagada.');
+}
+
+// ── GENERATOR ────────────────────────────────────────────────────────────────
+function openGenerator(){openPanel('genPanel');genPass();}
+function updLen(){document.getElementById('gLenLbl').textContent=document.getElementById('gLen').value;}
+function genPass(){
+  const len=parseInt(document.getElementById('gLen').value);
+  let c='';
+  if(document.getElementById('gUpper').checked)c+='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  if(document.getElementById('gLower').checked)c+='abcdefghijklmnopqrstuvwxyz';
+  if(document.getElementById('gNums').checked)c+='0123456789';
+  if(document.getElementById('gSymbols').checked)c+='!@#$%^&*()_+-=[]{}|;:,.<>?';
+  if(!c)c='abcdefghijklmnopqrstuvwxyz';
+  const arr=new Uint32Array(len);crypto.getRandomValues(arr);
+  const p=Array.from(arr).map(x=>c[x%c.length]).join('');
+  document.getElementById('gResult').value=p;
+  checkStrength(p,'gBar','gTxt');
+}
+function fillRandom(){
+  const c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$';
+  const arr=new Uint32Array(16);crypto.getRandomValues(arr);
+  const p=Array.from(arr).map(x=>c[x%c.length]).join('');
+  document.getElementById('fPass').value=p;
+  checkStrength(p,'sBar','sTxt');
+  toast('Senha gerada!');
+}
+
+// ── STRENGTH ──────────────────────────────────────────────────────────────────
+function checkStrength(pw,barId,txtId){
+  let s=0;
+  if(pw.length>=8)s++;if(pw.length>=12)s++;if(pw.length>=16)s++;
+  if(/[A-Z]/.test(pw))s++;if(/[a-z]/.test(pw))s++;if(/[0-9]/.test(pw))s++;if(/[^A-Za-z0-9]/.test(pw))s++;
+  const bar=document.getElementById(barId),txt=document.getElementById(txtId);
+  if(!pw){bar.style.width='0';txt.textContent='';return;}
+  const pct=Math.min(100,s*15),col=s<3?'#e05555':s<5?'#f0b429':'#4caf7d';
+  const lbl=s<3?'Fraca':s<5?'Moderada':s<7?'Forte':'Muito forte';
+  bar.style.width=pct+'%';bar.style.background=col;
+  txt.textContent='Força: '+lbl;txt.style.color=col;
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function cpPass(id){ const e = vault.find(x => x.id === id); if (e) copyText(e.pass); }
+
+function copyText(t) {
+  navigator.clipboard.writeText(t).then(() => {
+    toast('Copiado! 🧹 Limpa em 30s');
+    // Limpa área de transferência após 30s por segurança
+    setTimeout(() => navigator.clipboard.writeText('').catch(() => {}), 30000);
+  }).catch(() => {
+    // Fallback para dispositivos sem suporte à Clipboard API
+    const ta = document.createElement('textarea');
+    ta.value = t; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    toast('Copiado!');
+  });
+}
+function toggleVis(id,btn){
+  const el=document.getElementById(id);
+  el.type=el.type==='password'?'text':'password';
+  btn.textContent=el.type==='password'?'👁':'🙈';
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+let toastTimer;
+function toast(msg,err=false,dur=2200){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.borderColor=err?'var(--danger)':'var(--success)';
+  t.classList.add('show');clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),dur);
+}
+
+// ── PANELS ────────────────────────────────────────────────────────────────────
+function openPanel(id){document.getElementById(id).classList.add('open');}
+function closePanel(id){
+  document.getElementById(id).classList.remove('open');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('navSenhas').classList.add('active');
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')document.querySelectorAll('.panel.open').forEach(p=>p.classList.remove('open'));
+});
+// Fechar panel clicando no overlay
+document.querySelectorAll('.panel').forEach(p=>{
+  p.addEventListener('click',e=>{if(e.target===p)p.classList.remove('open');});
+});
+
+// ── SERVICE WORKER ────────────────────────────────────────────────────────────
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
